@@ -1,0 +1,28 @@
+{
+  "name": "postgresql-ex",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/Chiriac21/postgreSQL-ex#readme",
+  "bugs": {
+    "url": "https://github.com/Chiriac21/postgreSQL-ex/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Chiriac21/postgreSQL-ex.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "nodemon": "^3.1.14",
+    "pg": "^8.20.0",
+    "sequelize": "^6.37.8"
+  }
+}
