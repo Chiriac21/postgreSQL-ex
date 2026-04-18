@@ -3,22 +3,7 @@ const jwt = require('jsonwebtoken')
 const { Op } = require('sequelize')
 const { SECRET } = require('../util/config')
 const { Blog, User } = require('../models')
-
-const tokenExtractor = (req, res, next) => {
-  const authorization = req.get('authorization')
-  if(authorization && authorization.toLowerCase().startsWith('bearer ')){
-    try{
-      req.decodedToken = jwt.verify(authorization.substring(7), SECRET);
-    }catch(error){
-      return res.status(401).json({ error: 'token invalid' })
-    }
-  }
-  else {
-    return res.status(401).json({ error: 'token missing' })
-  }
-  next()
-}
-
+const { tokenExtractor, checkSessionValidity } = require('../util/middleware')
 
 router.get('/', async (req, res) => {
     let where = {}
@@ -58,7 +43,7 @@ router.get('/', async (req, res) => {
         res.status(404).end()
 })
 
-router.post('/', tokenExtractor, async (req, res, next) => {
+router.post('/', tokenExtractor, checkSessionValidity, async (req, res, next) => {
   try {
     const user = await User.findByPk(req.decodedToken.id)
     const blog = await Blog.create({...req.body, userId: user.id})
@@ -68,7 +53,7 @@ router.post('/', tokenExtractor, async (req, res, next) => {
   }
 })
 
-router.delete('/:id', tokenExtractor, async (req, res) => {
+router.delete('/:id', tokenExtractor, checkSessionValidity, async (req, res) => {
     const blog = await Blog.findOne({
         where:{
             id: req.params.id,

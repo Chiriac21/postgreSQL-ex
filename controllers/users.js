@@ -1,4 +1,4 @@
-const { User, Blog } = require('../models')
+const { User, Blog, ReadingList } = require('../models')
 
 const router = require('express').Router()
 
@@ -24,6 +24,35 @@ router.get('/', async (req, res) => {
         res.json(users)
     else
         res.status(404).end()
+})
+
+router.get('/:id', async (req, res) => {
+    const where = {}
+
+    if(req.query.read){
+        where.read = req.query.read === "true"
+    }
+
+  const user = await User.findByPk(req.params.id, {
+    attributes: { exclude: ['id', 'createdAt', 'updatedAt'] },
+    include: {
+        model: Blog,
+        as: 'readings',
+        attributes: ['id', 'url', 'title', 'author', 'likes', 'year'],
+        through: {
+            as: 'readinglists',
+            attributes: ['read', 'id'],
+            where
+        },
+        
+    }
+  })
+
+  if (user) {
+    res.json(user)
+  } else {
+    res.status(404).end()
+  }
 })
 
 router.put('/:username', async (req, res, next) => {

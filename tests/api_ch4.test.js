@@ -21,7 +21,8 @@ before(async () => {
   const newBlog = {
     title: 'Test Blog for Reading List',
     author: 'Reading List Author',
-    url: 'https://example.com/reading-list-blog'
+    url: 'https://example.com/reading-list-blog',
+    year: 2020
   }
   
   const blogResponse = await axios.post(`${baseUrl}/blogs`, newBlog, {
@@ -34,21 +35,23 @@ describe('Reading Lists API', () => {
   it('can add a blog to reading list', async () => {
     const readingListEntry = {
       blogId: createdBlogId,
-      userId: testData.users[0].id
+      userId: testData.users[0].id,
+      read: false
     }
-    
+
     const response = await axios.post(`${baseUrl}/readinglists`, readingListEntry)
-    
+
     assert.ok([200, 201].includes(response.status))
-    assert.strictEqual(response.data.blog_id, createdBlogId)
-    assert.strictEqual(response.data.user_id, testData.users[0].id)
+    assert.strictEqual(response.data.blogId, createdBlogId)
+    assert.strictEqual(response.data.userId, testData.users[0].id)
     assert.strictEqual(response.data.read, false)
   })
   
   it('cannot add same blog to reading list twice', async () => {
     const readingListEntry = {
       blogId: createdBlogId,
-      userId: testData.users[0].id
+      userId: testData.users[0].id,
+      read: false
     }
     
     try {
@@ -123,12 +126,13 @@ describe('Reading Lists API', () => {
     assert.ok(response.data.readings.length > 0)
     
     const reading = response.data.readings[0]
+
     assert.ok(reading.id)
     assert.ok(reading.title)
     assert.ok(reading.author)
     assert.ok(reading.url)
-    assert.ok(reading.reading_list)
-    assert.strictEqual(typeof reading.reading_list.read, 'boolean')
+    assert.ok(reading.readinglists)
+    assert.strictEqual(typeof reading.readinglists.read, 'boolean')
   })
   
   it('user can filter reading list by read status', async () => {
@@ -145,7 +149,7 @@ describe('Reading Lists API', () => {
   
   it('user can mark a blog as read with authentication', async () => {
     const userResponse = await axios.get(`${baseUrl}/users/${testData.users[0].id}`)
-    const readingListId = userResponse.data.readings[0].reading_list.id
+    const readingListId = userResponse.data.readings[0].readinglists.id
     
     const response = await axios.put(
       `${baseUrl}/readinglists/${readingListId}`,
@@ -159,7 +163,7 @@ describe('Reading Lists API', () => {
   
   it('marking as read requires authentication', async () => {
     const userResponse = await axios.get(`${baseUrl}/users/${testData.users[0].id}`)
-    const readingListId = userResponse.data.readings[0].reading_list.id
+    const readingListId = userResponse.data.readings[0].readinglists.id
     
     try {
       await axios.put(
@@ -174,7 +178,7 @@ describe('Reading Lists API', () => {
   
   it('user can only mark their own reading list entries', async () => {
     const userResponse = await axios.get(`${baseUrl}/users/${testData.users[0].id}`)
-    const readingListId = userResponse.data.readings[0].reading_list.id
+    const readingListId = userResponse.data.readings[0].readinglists.id
     
     try {
       await axios.put(
@@ -218,7 +222,7 @@ describe('Session Management API', () => {
   it('login creates a session', async () => {
     const response = await axios.post(`${baseUrl}/login`, {
       username: 'session@example.com',
-      password: 'sessionpass'
+      password: 'secret'
     })
     
     assert.ok([200, 201].includes(response.status))
@@ -232,7 +236,8 @@ describe('Session Management API', () => {
     const newBlog = {
       title: 'Blog with Session',
       author: 'Session Author',
-      url: 'https://example.com/session-blog'
+      url: 'https://example.com/session-blog',
+      year: 2020
     }
     
     const response = await axios.post(`${baseUrl}/blogs`, newBlog, {
@@ -289,16 +294,17 @@ describe('Session Management API', () => {
   })
   
   it('multiple logins create separate sessions', async () => {
-    const token1 = await login('session@example.com', 'sessionpass')
+    const token1 = await login('session@example.com', 'secret')
     await sleep(1100)
-    const token2 = await login('session@example.com', 'sessionpass')
+    const token2 = await login('session@example.com', 'secret')
     
     assert.notStrictEqual(token1, token2)
     
     const newBlog1 = {
       title: 'Blog with First Token',
       author: 'Token1',
-      url: 'https://example.com/token1'
+      url: 'https://example.com/token1',
+      year: 2020
     }
     
     const response1 = await axios.post(`${baseUrl}/blogs`, newBlog1, {
@@ -309,7 +315,8 @@ describe('Session Management API', () => {
     const newBlog2 = {
       title: 'Blog with Second Token',
       author: 'Token2',
-      url: 'https://example.com/token2'
+      url: 'https://example.com/token2',
+      year: 2020
     }
     
     const response2 = await axios.post(`${baseUrl}/blogs`, newBlog2, {
@@ -321,7 +328,7 @@ describe('Session Management API', () => {
   it('logout removes all sessions for that user', async () => {
     // Previous test created two sessions; logout should remove both
     await sleep(1100)
-    const token = await login('session@example.com', 'sessionpass')
+    const token = await login('session@example.com', 'secret')
     
     await axios.delete(`${baseUrl}/logout`, {
       headers: { Authorization: `Bearer ${token}` }
@@ -330,7 +337,8 @@ describe('Session Management API', () => {
     const newBlog = {
       title: 'Blog After Mass Logout',
       author: 'Logout All',
-      url: 'https://example.com/logout-all'
+      url: 'https://example.com/logout-all',
+      year: 2020
     }
     
     try {
@@ -345,12 +353,13 @@ describe('Session Management API', () => {
   
   it('active user can make authenticated requests', async () => {
     await sleep(1100)
-    const token = await login('session@example.com', 'sessionpass')
+    const token = await login('session@example.com', 'secret')
     
     const newBlog = {
       title: 'Blog for Active User',
       author: 'Active',
-      url: 'https://example.com/active'
+      url: 'https://example.com/active',
+      year: 2020
     }
     
     const response = await axios.post(`${baseUrl}/blogs`, newBlog, {
@@ -367,12 +376,13 @@ describe('Integration: Reading Lists and Sessions', () => {
   let integrationToken
   
   it('create blog and add to reading list', async () => {
-    integrationToken = await login('test2@example.com', 'password456')
+    integrationToken = await login('test2@example.com', 'secret')
     
     const newBlog = {
       title: 'Integration Test Blog',
       author: 'Integration Author',
-      url: 'https://example.com/integration'
+      url: 'https://example.com/integration',
+      year: 2020
     }
     
     const blogResponse = await axios.post(`${baseUrl}/blogs`, newBlog, {
@@ -382,13 +392,14 @@ describe('Integration: Reading Lists and Sessions', () => {
     
     const readingListEntry = {
       blogId: integrationBlogId,
-      userId: testData.users[1].id
+      userId: testData.users[1].id,
+      read: false
     }
     
     const response = await axios.post(`${baseUrl}/readinglists`, readingListEntry)
     
     assert.ok([200, 201].includes(response.status))
-    assert.strictEqual(response.data.blog_id, integrationBlogId)
+    assert.strictEqual(response.data.blogId, integrationBlogId)
     integrationReadingListId = response.data.id
   })
   
@@ -422,7 +433,7 @@ describe('Integration: Reading Lists and Sessions', () => {
   
   it('new session allows access to reading list operations again', async () => {
     await sleep(1100)
-    const newToken = await login('test2@example.com', 'password456')
+    const newToken = await login('test2@example.com', 'secret')
     
     const response = await axios.put(
       `${baseUrl}/readinglists/${integrationReadingListId}`,

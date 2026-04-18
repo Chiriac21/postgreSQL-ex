@@ -1,3 +1,4 @@
+const { Blog, User, ReadingList, Session } = require('./models');
 const express = require('express')
 const app = express();
 
@@ -11,21 +12,32 @@ const blogsRouter = require('./controllers/blogs')
 const usersRouter = require('./controllers/users')
 const loginRouter = require('./controllers/login')
 const authorsRouter = require('./controllers/authors');
-const { Blog, User } = require('./models');
+const readingRouter = require('./controllers/readinglists')
+const logoutRouter = require('./controllers/logout')
 
 const errorHandler = (error, req, res, next) => {
-  console.error(error.message)
-
   if (error.name === 'SequelizeValidationError') {
-    return res.status(400).json({ error: error.message })
+    return res.status(400).json({
+      error: error.errors.map(e => e.message)
+    })
   }
 
   if (error.name === 'SequelizeUniqueConstraintError') {
-    return res.status(400).json({ error: error.message })
+    return res.status(400).json({
+      error: error.errors.map(e => e.message)
+    })
   }
 
   if (error.name === 'SequelizeDatabaseError') {
     return res.status(400).json({ error: error.message })
+  }
+
+  if (error.name === 'JsonWebTokenError') {
+    return res.status(401).json({ error: 'invalid token' })
+  }
+
+  if (error.name === 'TokenExpiredError') {
+    return res.status(401).json({ error: 'token expired' })
   }
 
   next(error)
@@ -37,8 +49,19 @@ app.use('/api/blogs', blogsRouter)
 app.use('/api/users', usersRouter)
 app.use('/api/login', loginRouter)
 app.use('/api/authors', authorsRouter)
+app.use('/api/readinglists', readingRouter)
+app.use('/api/logout', logoutRouter)
 
 app.post('/api/reset', async (req, res) => {
+  
+  await Session.destroy({
+    where: {}
+  })
+
+  await ReadingList.destroy({
+    where: {}
+  })
+
   await Blog.destroy({
     where: {}
   })

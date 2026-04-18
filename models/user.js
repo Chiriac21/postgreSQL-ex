@@ -21,10 +21,16 @@ User.init({
             isEmail: true
         },
         unique: true
+    },
+    disabled: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false
     }
 }, {
     sequelize,
     underscored: true,
+    timestamps: true,
     modelName: 'user'
 })
 

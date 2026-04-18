@@ -9,7 +9,8 @@ const resetDatabase = async () => {
 const createUser = async (username, name) => {
   const response = await axios.post(`${baseUrl}/users`, {
     username,
-    name
+    name,
+    disabled: false
   })
   return response.data
 }
@@ -25,8 +26,8 @@ const login = async (username, password) => {
 const resetAndSeed = async () => {
   await resetDatabase()
 
-  const user1 = await createUser('test1@example.com', 'Test User 1', )
-  const user2 = await createUser('test2@example.com', 'Test User 2', )
+  const user1 = await createUser('test1@example.com', 'Test User 1')
+  const user2 = await createUser('test2@example.com', 'Test User 2')
 
   const token1 = await login('test1@example.com', 'secret')
   const token2 = await login('test2@example.com', 'secret')
