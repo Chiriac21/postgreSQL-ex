@@ -1,79 +1,65 @@
-require('dotenv').config()
-const { Sequelize, Model, DataTypes, QueryTypes } = require('sequelize')
 const express = require('express')
 const app = express();
+
+const jwt = require('jsonwebtoken')
+const { SECRET } = require('./util/config')
+
+const {PORT} = require('./util/config')
+const { connectToDatabase } = require('./util/db')
+
+const blogsRouter = require('./controllers/blogs')
+const usersRouter = require('./controllers/users')
+const loginRouter = require('./controllers/login')
+const authorsRouter = require('./controllers/authors');
+const { Blog, User } = require('./models');
+
+const errorHandler = (error, req, res, next) => {
+  console.error(error.message)
+
+  if (error.name === 'SequelizeValidationError') {
+    return res.status(400).json({ error: error.message })
+  }
+
+  if (error.name === 'SequelizeUniqueConstraintError') {
+    return res.status(400).json({ error: error.message })
+  }
+
+  if (error.name === 'SequelizeDatabaseError') {
+    return res.status(400).json({ error: error.message })
+  }
+
+  next(error)
+}
+
 app.use(express.json())
 
-const sequelize = new Sequelize(process.env.DATABASE_URL, {
-  dialect: 'postgres',
-  dialectOptions: {
-    ssl: {
-      require: true,
-      rejectUnauthorized: false
-    }
-  }
+app.use('/api/blogs', blogsRouter)
+app.use('/api/users', usersRouter)
+app.use('/api/login', loginRouter)
+app.use('/api/authors', authorsRouter)
+
+app.post('/api/reset', async (req, res) => {
+  await Blog.destroy({
+    where: {}
+  })
+
+  await User.destroy({
+    where: {}
+  })
+  res.status(201).end()
 })
 
-class Blog extends Model {}
-Blog.init({
-    id:{
-        type: DataTypes.INTEGER,
-        autoIncrement: true,
-        primaryKey: true
-    },
-    author: {
-        type: DataTypes.TEXT
-    },
-    url: {
-        type: DataTypes.TEXT,
-        allowNull: false
-    },
-    title: {
-        type: DataTypes.TEXT,
-        allowNull: false
-    },
-    likes: {
-        type: DataTypes.INTEGER,
-        defaultValue: 0
-    }
-}, {
-    sequelize,
-    underscored: true,
-    timestamps: false,
-    modelName: 'blog'
-})
-Blog.sync()
-
-const PORT = process.env.PORT || 3001
-app.listen(PORT, () => {
-    console.log(`Server tunning on port ${PORT}`)
+app.get('/', (req, res) => {
+  res.status(200).end()
 })
 
-app.get('/api/blogs', async (req, res) => {
-    const blogs = await Blog.findAll({})
-    if(blogs)
-        res.json(blogs)
-    else
-        res.status(404).end()
-})
+app.use(errorHandler);
 
-app.post('/api/blogs', async (req, res) => {
-  try {
-    console.log(req.body)
-    const blog = await Blog.create(req.body)
-    return res.json(blog)
-  } catch(error) {
-    return res.status(400).json({ error })
-  }
-})
+const start = async () => {
+    await connectToDatabase()
+    app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`)
+    })
+}
 
-app.delete('/api/blogs/:id', async (req, res) => {
-    const blog = await Blog.findByPk(req.params.id)
-    if(blog) {
-        await blog.destroy()
-        res.status(200).end()
-    }
-    else {
-        res.status(404).end()
-    }
-})
+start()
